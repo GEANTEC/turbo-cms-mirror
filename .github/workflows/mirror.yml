@@ -1,0 +1,69 @@
+name: Espelhar imagens Turbo CMS para meu GHCR
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag fixa de destino (ex.: estavel, v1)"
+        required: true
+        default: "estavel"
+      alvo:
+        description: "Qual imagem espelhar?"
+        required: true
+        type: choice
+        default: "ambos"
+        options:
+          - ambos
+          - turbo-cms
+          - turbo-cms-master
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Login no GitHub Container Registry (GHCR)
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Espelhar imagens selecionadas
+        env:
+          OWNER: ${{ github.repository_owner }}
+          TAG: ${{ inputs.tag }}
+          ALVO: ${{ inputs.alvo }}
+        run: |
+          set -euo pipefail
+          OWNER_LOWER=$(echo "$OWNER" | tr '[:upper:]' '[:lower:]')
+          BACKUP_TAG=$(date -u +"%Y%m%d-%H%M")
+
+          mirror_image() {
+            local name="$1"
+            local src="ghcr.io/diegaosx/${name}:latest"
+            local dst_main="ghcr.io/${OWNER_LOWER}/${name}:${TAG}"
+            local dst_backup="ghcr.io/${OWNER_LOWER}/${name}:${BACKUP_TAG}"
+
+            echo "==> Baixando ${src}..."
+            docker pull "$src"
+
+            echo "==> Publicando ${dst_main} e backup ${dst_backup}..."
+            docker tag "$src" "$dst_main"
+            docker tag "$src" "$dst_backup"
+            docker push "$dst_main"
+            docker push "$dst_backup"
+          }
+
+          if [ "$ALVO" = "ambos" ] || [ "$ALVO" = "turbo-cms" ]; then
+            mirror_image "turbo-cms"
+          fi
+
+          if [ "$ALVO" = "ambos" ] || [ "$ALVO" = "turbo-cms-master" ]; then
+            mirror_image "turbo-cms-master"
+          fi
+
+          echo "Concluido! Imagens prontas em ghcr.io/${OWNER_LOWER}/...:${TAG} (backup: ${BACKUP_TAG})"
