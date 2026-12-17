@@ -45,8 +45,8 @@ jobs:
           mirror_image() {
             local name="$1"
             local src="ghcr.io/diegaosx/${name}:latest"
-            local dst_main="ghcr.io/${OWNER_LOWER}/${name}:${TAG}"
-            local dst_backup="ghcr.io/${OWNER_LOWER}/${name}:${BACKUP_TAG}"
+            local dst_main="ghcr.io/${OWNER_LOWER}/turbo-cms-mirror/${name}:${TAG}"
+            local dst_backup="ghcr.io/${OWNER_LOWER}/turbo-cms-mirror/${name}:${BACKUP_TAG}"
 
             echo "==> Baixando ${src}..."
             docker pull "$src"
