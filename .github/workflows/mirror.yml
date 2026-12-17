@@ -45,15 +45,15 @@ jobs:
           mirror_image() {
             local name="$1"
             local src="ghcr.io/diegaosx/${name}:latest"
-            local dst_main="ghcr.io/${OWNER_LOWER}/turbo-cms-mirror/${name}:${TAG}"
-            local dst_backup="ghcr.io/${OWNER_LOWER}/turbo-cms-mirror/${name}:${BACKUP_TAG}"
+            local dst_main="ghcr.io/${OWNER_LOWER}/${name}:${TAG}"
+            local dst_backup="ghcr.io/${OWNER_LOWER}/${name}:${BACKUP_TAG}"
 
             echo "==> Baixando ${src}..."
             docker pull "$src"
 
-            echo "==> Publicando ${dst_main} e backup ${dst_backup}..."
-            docker tag "$src" "$dst_main"
-            docker tag "$src" "$dst_backup"
+            echo "==> Re-etiquetando org.opencontainers.image.source e publicando ${dst_main} + ${dst_backup}..."
+            printf 'FROM %s\nLABEL org.opencontainers.image.source="https://github.com/%s/turbo-cms-mirror"\n' "$src" "$OWNER" \
+              | docker build -t "$dst_main" -t "$dst_backup" -
             docker push "$dst_main"
             docker push "$dst_backup"
           }
